@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Probabilytics - Simulador de Estadística y Probabilidad</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Vis-Network CSS -->
+    <link href="https://unpkg.com/vis-network/standalone/umd/vis-network.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --bg-color: #f8f9fa;
+            --text-color: #212529;
+            --border-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        /* Temas de Colores */
+        body[data-theme="monedas"] { --primary-color: #0d6efd; } /* Azul */
+        body[data-theme="dados"] { --primary-color: #dc3545; }   /* Rojo */
+        body[data-theme="cartas"] { --primary-color: #ffc107; }  /* Amarillo */
+        body[data-theme="urnas"] { --primary-color: #198754; }   /* Verde */
+        body[data-theme="personalizado"] { --primary-color: #6f42c1; } /* Morado */
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            transition: var(--transition);
+            scroll-behavior: smooth;
+            padding-top: 70px;
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: white;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05);
+            transition: var(--transition);
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        /* Cards */
+        .card {
+            border: none;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.04);
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            font-weight: 600;
+            border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+        }
+        .card-title {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        /* Botones dinámicos */
+        .btn-theme {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+        }
+        .btn-theme:hover {
+            background-color: var(--primary-color);
+            filter: brightness(0.85);
+            color: white;
+        }
+        .text-theme {
+            color: var(--primary-color) !important;
+        }
+
+        /* Vis Network Container */
+        #network-container {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #e9ecef;
+            border-radius: var(--border-radius);
+            background-color: #ffffff;
+            cursor: grab;
+        }
+        #network-container:active {
+            cursor: grabbing;
+        }
+
+        /* Tabla Espacio Muestral */
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Fórmulas Math / Cards */
+        .formula-box {
+            background-color: rgba(13, 110, 253, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.1rem;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Utilidades */
+        .hidden { display: none !important; }
+        .dynamic-input { display: none; }
+        .dynamic-input.active { display: block; animation: fadeIn 0.5s; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Ajustes responsivos */
+        @media (max-width: 768px) {
+            #network-container { height: 400px; }
+        }
+    </style>
+</head>
+<body data-bs-spy="scroll" data-bs-target="#mainNavbar" data-theme="monedas" tabindex="0">
+
+    <!-- Navbar -->
+    <nav id="mainNavbar" class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-theme" href="#inicio">
+                <i class="bi bi-diagram-3-fill me-2"></i>Probabilytics
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="#inicio">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#glosario">Glosario</a></li>
+                    <li class="nav-item"><a class="nav-link fw-bold text-theme" href="#simulador">Simulador</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#calculadora">Calculadora</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#ayuda">Ayuda</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        
+        <!-- SECCIÓN 1: INICIO -->
+        <section id="inicio" class="mb-5 py-4">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <h1 class="display-4 fw-bold text-theme mb-3">Descubre la Probabilidad</h1>
+                    <p class="lead text-muted">
+                        Un simulador web moderno y visual para analizar experimentos probabilísticos. Construye diagramas de árbol, calcula espacios muestrales y domina los conceptos fundamentales de la estadística.
+                    </p>
+                    <a href="#simulador" class="btn btn-theme btn-lg mt-3 px-4 rounded-pill shadow-sm">
+                        Ir al Simulador <i class="bi bi-arrow-right ms-2"></i>
+                    </a>
+                </div>
+                <div class="col-lg-6 text-center mt-4 mt-lg-0">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2014/2014064.png" alt="[Image of Statistics Graph]" class="img-fluid" style="max-height: 300px; opacity: 0.8;">
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: GLOSARIO -->
+        <section id="glosario" class="mb-5 py-4">
+            <h2 class="text-theme fw-bold mb-4"><i class="bi bi-book-half me-2"></i>Glosario y Teoría</h2>
+            
+            <div class="row">
+                <!-- Enfoques de la probabilidad (Acordeón) -->
+                <div class="col-lg-6 mb-4">
+                    <h4 class="mb-3 text-secondary">Enfoques de la Probabilidad</h4>
+                    <div class="accordion shadow-sm rounded" id="accordionEnfoques">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseClassic">
+                                    1. Enfoque Clásico
+                                </button>
+                            </h2>
+                            <div id="collapseClassic" class="accordion-collapse collapse show" data-bs-parent="#accordionEnfoques">
+                                <div class="accordion-body">
+                                    <p>La probabilidad se calcula como la razón entre casos favorables y casos posibles cuando todos los resultados son <strong>equiprobables</strong> (tienen la misma probabilidad de ocurrir).</p>
+                                    <div class="formula-box">P(A) = Casos Favorables / Casos Totales</div>
+                                    <p class="mb-0 text-muted"><small><strong>Ejemplos:</strong> Lanzar una moneda, tirar un dado, sacar una carta de una baraja.</small></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFreq">
+                                    2. Enfoque Frecuencial
+                                </button>
+                            </h2>
+                            <div id="collapseFreq" class="accordion-collapse collapse" data-bs-parent="#accordionEnfoques">
+                                <div class="accordion-body">
+                                    <p>La probabilidad se estima mediante la frecuencia relativa de un evento después de un gran número de repeticiones empíricas.</p>
+                                    <div class="formula-box">P(A) = Frecuencia del Evento / Número Total de Ensayos</div>
+                                    <p class="mb-0 text-muted"><small><strong>Ejemplos:</strong> Experimentos repetitivos en laboratorio, simulaciones por computadora (Ley de los Grandes Números).</small></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSubj">
+                                    3. Enfoque Subjetivo
+                                </button>
+                            </h2>
+                            <div id="collapseSubj" class="accordion-collapse collapse" data-bs-parent="#accordionEnfoques">
+                                <div class="accordion-body">
+                                    <p>La probabilidad depende del juicio, la intuición o la experiencia previa de una persona sobre la viabilidad de un suceso.</p>
+                                    <p class="mb-0 text-muted"><small><strong>Ejemplos:</strong> Pronósticos deportivos, toma de decisiones empresariales bajo incertidumbre, predicciones meteorológicas informales.</small></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conceptos Estadísticos (Tarjetas) -->
+                <div class="col-lg-6 mb-4">
+                    <h4 class="mb-3 text-secondary">Conceptos Fundamentales</h4>
+                    <div class="row g-3" style="max-height: 400px; overflow-y: auto;">
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Experimento Aleatorio</strong>Acción cuyo resultado no se puede predecir con certeza antes de realizarse.</div></div>
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Espacio Muestral (S)</strong>Conjunto de todos los resultados posibles de un experimento.</div></div>
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Evento (A)</strong>Cualquier subconjunto del espacio muestral. Puede ser simple o compuesto.</div></div>
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Probabilidad Complementaria</strong>Probabilidad de que el evento NO ocurra.<br><code>P(A') = 1 - P(A)</code></div></div>
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Probabilidad Conjunta</strong>Probabilidad de que dos eventos ocurran al mismo tiempo.<br><code>P(A ∩ B)</code></div></div>
+                        <div class="col-md-6"><div class="card h-100 p-3 bg-light"><strong class="text-primary">Prob. Condicional</strong>Probabilidad de A dado que B ya ocurrió.<br><code>P(A|B) = P(A ∩ B) / P(B)</code></div></div>
+                        <div class="col-md-12"><div class="card p-3 bg-light"><strong class="text-primary">Independencia de Eventos</strong>Dos eventos son independientes si la ocurrencia de uno no afecta al otro. <code>P(A ∩ B) = P(A) × P(B)</code></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: SIMULADOR -->
+        <section id="simulador" class="mb-5 py-4">
+            <div class="card shadow">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h2 class="card-title text-theme mb-0"><i class="bi bi-play-circle-fill me-2"></i>Panel de Simulación</h2>
+                    <div>
+                        <button id="btnLimpiar" class="btn btn-outline-secondary btn-sm me-2"><i class="bi bi-eraser"></i> Limpiar</button>
+                        <button id="btnReiniciar" class="btn btn-outline-danger btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Reiniciar</button>
+                    </div>
+                </div>
+                <div class="card-body bg-light">
+                    <div class="row">
+                        <!-- Controles -->
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-bold">1. Seleccionar Experimento</label>
+                            <select id="selectExperimento" class="form-select form-select-lg mb-3 shadow-sm">
+                                <option value="monedas" selected>🟡 Monedas</option>
+                                <option value="dados">🎲 Dados</option>
+                                <option value="cartas">🃏 Cartas</option>
+                                <option value="urnas">🗳️ Urnas con Bolas</option>
+                                <option value="ruleta">🎡 Ruleta</option>
+                                <option value="personalizado">✨ Personalizado</option>
+                            </select>
+
+                            <!-- Inputs Dinámicos -->
+                            <div id="input-monedas" class="dynamic-input active">
+                                <label class="form-label">Cantidad de Monedas (N):</label>
+                                <input type="number" id="numMonedas" class="form-control" min="1" max="10" value="2">
+                                <small class="text-muted">Rango: 1 a 10</small>
+                            </div>
+
+                            <div id="input-dados" class="dynamic-input">
+                                <label class="form-label">Cantidad de Dados (N):</label>
+                                <input type="number" id="numDados" class="form-control" min="1" max="10" value="2">
+                                <small class="text-muted">Rango: 1 a 10</small>
+                            </div>
+
+                            <div id="input-cartas" class="dynamic-input">
+                                <label class="form-label">Tipo de Baraja:</label>
+                                <select id="tipoBaraja" class="form-select mb-2">
+                                    <option value="francesa">Francesa (52 cartas, 4 palos)</option>
+                                    <option value="espanola">Española (40 cartas, 4 palos)</option>
+                                </select>
+                                <label class="form-label">Extracciones (N):</label>
+                                <input type="number" id="numCartas" class="form-control" min="1" max="10" value="2">
+                                <small class="text-muted">Nota: Simulado mediante extracción de Palos.</small>
+                            </div>
+
+                            <div id="input-urnas" class="dynamic-input">
+                                <label class="form-label">Contenido de la Urna:</label>
+                                <div class="input-group mb-2"><span class="input-group-text bg-danger text-white">Rojas</span><input type="number" id="urnaR" class="form-control" value="3" min="0"></div>
+                                <div class="input-group mb-2"><span class="input-group-text bg-primary text-white">Azules</span><input type="number" id="urnaA" class="form-control" value="2" min="0"></div>
+                                <div class="input-group mb-2"><span class="input-group-text bg-success text-white">Verdes</span><input type="number" id="urnaV" class="form-control" value="0" min="0"></div>
+                                <div class="input-group mb-3"><span class="input-group-text bg-warning text-dark">Amarillas</span><input type="number" id="urnaY" class="form-control" value="0" min="0"></div>
+                                
+                                <label class="form-label">Extracciones (N):</label>
+                                <input type="number" id="numUrnas" class="form-control" min="1" max="10" value="2">
+                                <small class="text-muted">Asume extracción <em>con reemplazo</em>.</small>
+                            </div>
+
+                            <div id="input-ruleta" class="dynamic-input">
+                                <label class="form-label">Secciones de la Ruleta:</label>
+                                <input type="number" id="numSecRuleta" class="form-control mb-2" min="2" max="20" value="4">
+                                <label class="form-label">Giros (N):</label>
+                                <input type="number" id="numRuleta" class="form-control" min="1" max="10" value="2">
+                            </div>
+
+                            <div id="input-personalizado" class="dynamic-input">
+                                <label class="form-label">Elementos (separados por coma):</label>
+                                <textarea id="textPersonalizado" class="form-control mb-2" rows="2" placeholder="Ej: Sol, Lluvia, Nublado"></textarea>
+                                <label class="form-label">Repeticiones (N):</label>
+                                <input type="number" id="numPersonalizado" class="form-control" min="1" max="10" value="2">
+                            </div>
+
+                            <button id="btnGenerar" class="btn btn-theme w-100 mt-4 py-2 fw-bold shadow">
+                                <i class="bi bi-gear-fill me-2"></i>GENERAR DIAGRAMA
+                            </button>
+                            
+                            <!-- Advertencia límite visual -->
+                            <div id="warningLimit" class="alert alert-warning mt-3 hidden p-2 text-center small">
+                                <i class="bi bi-exclamation-triangle"></i> Visualización truncada por seguridad, pero los cálculos totales son exactos.
+                            </div>
+                        </div>
+
+                        <!-- Panel de estadísticas rápidas -->
+                        <div class="col-md-8">
+                            <div class="row g-3">
+                                <div class="col-sm-4">
+                                    <div class="card h-100 bg-white text-center border">
+                                        <div class="card-body">
+                                            <h6 class="text-muted text-uppercase mb-2">Eventos Base</h6>
+                                            <h3 id="statBase" class="text-theme fw-bold">0</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="card h-100 bg-white text-center border">
+                                        <div class="card-body">
+                                            <h6 class="text-muted text-uppercase mb-2">Niveles (N)</h6>
+                                            <h3 id="statN" class="text-theme fw-bold">0</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="card h-100 bg-theme-light text-center border border-primary">
+                                        <div class="card-body">
+                                            <h6 class="text-primary text-uppercase mb-2 fw-bold">Total Resultados</h6>
+                                            <h3 id="statTotal" class="text-primary fw-bold">0</h3>
+                                            <small id="statFormula" class="text-muted"></small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Gráfica resumen (Opcional en esta vista) -->
+                            <div class="card mt-3">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Distribución de Probabilidad (Eventos Simples)</h6>
+                                    <div style="height: 200px; display: flex; justify-content: center;">
+                                        <canvas id="baseChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: RESULTADOS (ÁRBOL Y ESPACIO MUESTRAL) -->
+        <section id="resultados" class="mb-5">
+            <!-- Diagrama de Árbol -->
+            <div class="card shadow mb-4 border-0 border-top border-4 border-primary">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h3 class="text-theme mb-0"><i class="bi bi-diagram-2-fill me-2"></i>Diagrama de Árbol</h3>
+                    <div class="btn-group">
+                        <button id="btnExportJSON" class="btn btn-sm btn-outline-secondary"><i class="bi bi-braces"></i> JSON</button>
+                        <button id="btnExportPNG" class="btn btn-sm btn-outline-secondary"><i class="bi bi-image"></i> PNG</button>
+                        <button id="btnExportPDF" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+                <div class="card-body p-0 position-relative">
+                    <div id="loaderNetwork" class="position-absolute top-50 start-50 translate-middle hidden z-3">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+                    <div id="network-container"></div>
+                </div>
+                <div class="card-footer bg-light text-muted small text-center">
+                    <i class="bi bi-mouse me-1"></i> Arrastra para mover | Usa la rueda del ratón para Zoom | Haz clic en los nodos.
+                </div>
+            </div>
+
+            <!-- Espacio Muestral -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-white">
+                    <h3 class="text-theme mb-0"><i class="bi bi-table me-2"></i>Espacio Muestral (Ω)</h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-container border rounded">
+                        <table class="table table-hover table-striped mb-0 text-center" id="sampleTable">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Ruta / Resultado</th>
+                                    <th>Fórmula Probabilidad</th>
+                                    <th>Probabilidad (P)</th>
+                                    <th>Porcentaje (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sampleTableBody">
+                                <tr><td colspan="5" class="text-muted">Genera un experimento para ver el espacio muestral.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 5: CALCULADORA -->
+        <section id="calculadora" class="mb-5 py-4">
+            <div class="card bg-dark text-white shadow">
+                <div class="card-body p-5">
+                    <h2 class="fw-bold mb-4"><i class="bi bi-calculator me-2"></i>Calculadora de Probabilidad Básica</h2>
+                    <div class="row align-items-center">
+                        <div class="col-md-5">
+                            <div class="mb-3">
+                                <label>Probabilidad de A, P(A) [0 a 1]:</label>
+                                <input type="number" id="calcPa" class="form-control" step="0.01" min="0" max="1" value="0.5">
+                            </div>
+                            <div class="mb-3">
+                                <label>Probabilidad de B, P(B) [0 a 1]:</label>
+                                <input type="number" id="calcPb" class="form-control" step="0.01" min="0" max="1" value="0.5">
+                            </div>
+                            <div class="mb-3">
+                                <label>Prob. Intersección, P(A ∩ B) [Opcional]:</label>
+                                <input type="number" id="calcPab" class="form-control" step="0.01" min="0" max="1" placeholder="Dejar en blanco si son independientes">
+                            </div>
+                            <button id="btnCalcular" class="btn btn-primary w-100">Calcular Valores</button>
+                        </div>
+                        <div class="col-md-1 d-flex justify-content-center">
+                            <div class="vr bg-light d-none d-md-block" style="width: 2px;"></div>
+                            <hr class="d-block d-md-none w-100 text-white">
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-info border-bottom border-info pb-2 mb-3">Resultados paso a paso:</h5>
+                            <div id="calcResults" class="font-monospace" style="font-size: 1.1rem;">
+                                <!-- Resultados aquí -->
+                                Esperando datos...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 6: AYUDA -->
+        <section id="ayuda" class="mb-5 pb-5">
+            <div class="alert alert-secondary">
+                <h4 class="alert-heading"><i class="bi bi-info-circle-fill me-2"></i>Ayuda Rápida</h4>
+                <p>Bienvenido a Probabilytics. Aquí te mostramos cómo usar la herramienta:</p>
+                <hr>
+                <ul class="mb-0">
+                    <li><strong>Árboles grandes:</strong> Para proteger la memoria de tu navegador, si el experimento genera más de 1000 rutas, el Diagrama de Árbol mostrará solo una muestra representativa, pero los cálculos totales seguirán siendo 100% precisos.</li>
+                    <li><strong>Exportación:</strong> El botón PDF capturará el diagrama tal y como lo ves en pantalla. Ajusta el zoom antes de exportar.</li>
+                    <li><strong>Colores:</strong> El sitio cambia su paleta de colores automáticamente según el experimento para mejorar la retención visual.</li>
+                </ul>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Scripts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Script Principal de la Aplicación -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ==========================================
+            // VARIABLES GLOBALES
+            // ==========================================
+            let network = null;
+            let currentChart = null;
+            let currentNodes = [];
+            let currentEdges = [];
+            let currentPaths = [];
+
+            // ==========================================
+            // MANEJO DE UI Y TEMAS
+            // ==========================================
+            const selectExp = document.getElementById('selectExperimento');
+            const body = document.body;
+            const dynamicInputs = document.querySelectorAll('.dynamic-input');
+
+            // Cambio de Experimento
+            selectExp.addEventListener('change', (e) => {
+                const type = e.target.value;
+                // Cambiar tema visual
+                body.setAttribute('data-theme', type);
+                
+                // Mostrar input dinámico correspondiente
+                dynamicInputs.forEach(el => el.classList.remove('active'));
+                document.getElementById(`input-${type}`).classList.add('active');
+            });
+
+            // Botones de acción
+            document.getElementById('btnGenerar').addEventListener('click', generateSimulation);
+            document.getElementById('btnLimpiar').addEventListener('click', clearResults);
+            document.getElementById('btnReiniciar').addEventListener('click', () => { location.reload(); });
+
+            // ==========================================
+            // NÚCLEO MATEMÁTICO Y SIMULADOR
+            // ==========================================
+            function getExperimentConfig() {
+                const type = selectExp.value;
+                let elements = [];
+                let n = 1;
+                let mathBase = 0;
+
+                if (type === 'monedas') {
+                    n = parseInt(document.getElementById('numMonedas').value);
+                    elements = [
+                        { id: 'C', label: 'Cara', prob: 0.5, color: '#0d6efd' },
+                        { id: 'X', label: 'Cruz', prob: 0.5, color: '#0dcaf0' }
+                    ];
+                    mathBase = 2;
+                } 
+                else if (type === 'dados') {
+                    n = parseInt(document.getElementById('numDados').value);
+                    mathBase = 6;
+                    for(let i=1; i<=6; i++) {
+                        elements.push({ id: `${i}`, label: `Dado ${i}`, prob: 1/6, color: '#dc3545' });
+                    }
+                }
+                else if (type === 'cartas') {
+                    const baraja = document.getElementById('tipoBaraja').value;
+                    n = parseInt(document.getElementById('numCartas').value);
+                    mathBase = 4; // Agrupado por palos
+                    if(baraja === 'francesa') {
+                        elements = [
+                            { id: 'Co', label: 'Corazones', prob: 0.25, color: '#dc3545' },
+                            { id: 'Di', label: 'Diamantes', prob: 0.25, color: '#fd7e14' },
+                            { id: 'Tr', label: 'Tréboles', prob: 0.25, color: '#212529' },
+                            { id: 'Pi', label: 'Picas', prob: 0.25, color: '#000000' }
+                        ];
+                    } else {
+                        elements = [
+                            { id: 'Or', label: 'Oros', prob: 0.25, color: '#ffc107' },
+                            { id: 'Cp', label: 'Copas', prob: 0.25, color: '#dc3545' },
+                            { id: 'Es', label: 'Espadas', prob: 0.25, color: '#0d6efd' },
+                            { id: 'Bs', label: 'Bastos', prob: 0.25, color: '#198754' }
+                        ];
+                    }
+                }
+                else if (type === 'urnas') {
+                    n = parseInt(document.getElementById('numUrnas').value);
+                    const r = parseInt(document.getElementById('urnaR').value) || 0;
+                    const a = parseInt(document.getElementById('urnaA').value) || 0;
+                    const v = parseInt(document.getElementById('urnaV').value) || 0;
+                    const y = parseInt(document.getElementById('urnaY').value) || 0;
+                    const totalBolas = r + a + v + y;
+                    
+                    if (totalBolas === 0) {
+                        alert("La urna debe tener al menos una bola.");
+                        return null;
+                    }
+                    
+                    if(r>0) elements.push({ id: 'R', label: 'Roja', prob: r/totalBolas, color: '#dc3545', weight: r });
+                    if(a>0) elements.push({ id: 'A', label: 'Azul', prob: a/totalBolas, color: '#0d6efd', weight: a });
+                    if(v>0) elements.push({ id: 'V', label: 'Verde', prob: v/totalBolas, color: '#198754', weight: v });
+                    if(y>0) elements.push({ id: 'Y', label: 'Amarilla', prob: y/totalBolas, color: '#ffc107', weight: y });
+                    mathBase = elements.length;
+                }
+                else if (type === 'ruleta') {
+                    n = parseInt(document.getElementById('numRuleta').value);
+                    const sec = parseInt(document.getElementById('numSecRuleta').value);
+                    mathBase = sec;
+                    for(let i=1; i<=sec; i++) {
+                        elements.push({ id: `S${i}`, label: `Sec ${i}`, prob: 1/sec, color: `hsl(${(i*360/sec)}, 70%, 50%)` });
+                    }
+                }
+                else if (type === 'personalizado') {
+                    n = parseInt(document.getElementById('numPersonalizado').value);
+                    const text = document.getElementById('textPersonalizado').value;
+                    const items = text.split(',').map(i => i.trim()).filter(i => i !== '');
+                    if(items.length === 0) {
+                        alert("Ingrese al menos un elemento."); return null;
+                    }
+                    mathBase = items.length;
+                    items.forEach((item, idx) => {
+                        elements.push({ id: `E${idx}`, label: item, prob: 1/items.length, color: '#6f42c1' });
+                    });
+                }
+
+                // Limitar N visual por seguridad de memoria en frontend
+                if(n < 1) n = 1;
+                if(n > 10) n = 10;
+
+                return { type, elements, n, mathBase };
+            }
+
+            function generateSimulation() {
+                const config = getExperimentConfig();
+                if (!config) return;
+
+                // Update Stats Panel
+                document.getElementById('statBase').innerText = config.mathBase;
+                document.getElementById('statN').innerText = config.n;
+                const exactTotal = Math.pow(config.mathBase, config.n);
+                document.getElementById('statTotal').innerText = exactTotal.toLocaleString();
+                document.getElementById('statFormula').innerText = `(${config.mathBase}^${config.n})`;
+
+                // Render Chart Base Probs
+                renderBaseChart(config.elements);
+
+                // Start Tree Generation
+                document.getElementById('loaderNetwork').classList.remove('hidden');
+                
+                // Usar setTimeout para permitir que el loader se renderice
+                setTimeout(() => {
+                    const treeData = buildTreeData(config.elements, config.n);
+                    
+                    if (treeData.limitReached) {
+                        document.getElementById('warningLimit').classList.remove('hidden');
+                    } else {
+                        document.getElementById('warningLimit').classList.add('hidden');
+                    }
+
+                    renderNetwork(treeData.nodes, treeData.edges);
+                    renderSampleTable(treeData.paths, exactTotal, treeData.limitReached);
+                    
+                    document.getElementById('loaderNetwork').classList.add('hidden');
+                    
+                    // Scroll a resultados
+                    document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+                }, 100);
+            }
+
+            function buildTreeData(elements, depth) {
+                let nodes = [];
+                let edges = [];
+                let paths = [];
+                
+                // Límite de nodos para prevenir crash del navegador (máximo ~1000 rutas renderizadas)
+                const MAX_LEAVES = 1000; 
+                let leafCount = 0;
+                let limitReached = false;
+
+                // Nodo Raíz
+                nodes.push({ id: 'root', label: 'Inicio', level: 0, color: { background: '#343a40', border: '#212529' }, font: { color: 'white' } });
+
+                function traverse(currentPathData, currentParentId, currentDepth, currentCompoundProb) {
+                    if (limitReached) return;
+
+                    if (currentDepth === depth) {
+                        paths.push({
+                            sequence: currentPathData,
+                            prob: currentCompoundProb
+                        });
+                        leafCount++;
+                        if(leafCount >= MAX_LEAVES) limitReached = true;
+                        return;
+                    }
+
+                    for (let i = 0; i < elements.length; i++) {
+                        if (limitReached) break;
+
+                        let elem = elements[i];
+                        let nodeId = `${currentParentId}-${i}`;
+                        let probEdge = elem.prob;
+                        let newCompoundProb = currentCompoundProb * probEdge;
+                        
+                        // Añadir Nodo Visual
+                        nodes.push({ 
+                            id: nodeId, 
+                            label: elem.label, 
+                            level: currentDepth + 1,
+                            color: { background: elem.color, border: darkenColor(elem.color, 20) },
+                            font: { color: getContrastColor(elem.color) }
+                        });
+                        
+                        // Añadir Arista Visual (Edge)
+                        edges.push({ 
+                            from: currentParentId, 
+                            to: nodeId,
+                            label: formatProb(probEdge),
+                            font: { align: 'horizontal', size: 11, background: 'white' }
+                        });
+
+                        traverse([...currentPathData, elem.label], nodeId, currentDepth + 1, newCompoundProb);
+                    }
+                }
+
+                traverse([], 'root', 0, 1.0);
+                
+                currentNodes = nodes;
+                currentEdges = edges;
+                currentPaths = paths;
+
+                return { nodes, edges, paths, limitReached };
+            }
+
+            // ==========================================
+            // VIS-NETWORK (ÁRBOL)
+            // ==========================================
+            function renderNetwork(nodesData, edgesData) {
+                const container = document.getElementById('network-container');
+                const data = {
+                    nodes: new vis.DataSet(nodesData),
+                    edges: new vis.DataSet(edgesData)
+                };
+                const options = {
+                    layout: {
+                        hierarchical: {
+                            direction: 'LR', // Left to Right
+                            sortMethod: 'directed',
+                            levelSeparation: 200,
+                            nodeSpacing: 50
+                        }
+                    },
+                    physics: false,
+                    nodes: {
+                        shape: 'box',
+                        borderRadius: 8,
+                        shadow: true,
+                        margin: 10
+                    },
+                    edges: {
+                        arrows: 'to',
+                        smooth: { type: 'cubicBezier', forceDirection: 'horizontal', roundness: 0.4 },
+                        color: { color: '#adb5bd', highlight: '#0d6efd' }
+                    },
+                    interaction: {
+                        hover: true,
+                        zoomView: true,
+                        dragView: true
+                    }
+                };
+
+                if (network) network.destroy();
+                network = new vis.Network(container, data, options);
+            }
+
+            // ==========================================
+            // RENDERIZADO DE TABLA Y GRÁFICOS
+            // ==========================================
+            function renderSampleTable(paths, exactTotal, limitReached) {
+                const tbody = document.getElementById('sampleTableBody');
+                tbody.innerHTML = '';
+
+                if (paths.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-muted">No hay datos.</td></tr>`;
+                    return;
+                }
+
+                paths.forEach((p, index) => {
+                    const tr = document.createElement('tr');
+                    const percent = (p.prob * 100).toFixed(2);
+                    // Formato de ruta: A -> B -> C
+                    const pathStr = p.sequence.join(' ➔ ');
+                    
+                    tr.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td class="fw-bold">${pathStr}</td>
+                        <td class="font-monospace text-muted">Multiplicativa</td>
+                        <td>${formatProb(p.prob)}</td>
+                        <td>
+                            <div class="d-flex align-items-center justify-content-center">
+                                <span class="me-2">${percent}%</span>
+                                <div class="progress" style="width: 50px; height: 8px;">
+                                    <div class="progress-bar bg-primary" role="progressbar" style="width: ${percent}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                if (limitReached) {
+                    const tr = document.createElement('tr');
+                    tr.className = "table-warning fw-bold";
+                    tr.innerHTML = `<td colspan="5">Mostrando primeras ${paths.length} combinaciones. Total real: ${exactTotal.toLocaleString()}</td>`;
+                    tbody.appendChild(tr);
+                }
+            }
+
+            function renderBaseChart(elements) {
+                const ctx = document.getElementById('baseChart').getContext('2d');
+                if (currentChart) currentChart.destroy();
+
+                const labels = elements.map(e => e.label);
+                const data = elements.map(e => (e.prob * 100).toFixed(2));
+                const bgColors = elements.map(e => e.color);
+
+                currentChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: bgColors,
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right' },
+                            tooltip: { callbacks: { label: function(context) { return context.label + ': ' + context.parsed + '%'; } } }
+                        }
+                    }
+                });
+            }
+
+            function clearResults() {
+                if(network) { network.destroy(); network = null; }
+                if(currentChart) { currentChart.destroy(); currentChart = null; }
+                document.getElementById('sampleTableBody').innerHTML = `<tr><td colspan="5" class="text-muted">Genera un experimento para ver el espacio muestral.</td></tr>`;
+                document.getElementById('statBase').innerText = '0';
+                document.getElementById('statN').innerText = '0';
+                document.getElementById('statTotal').innerText = '0';
+                document.getElementById('statFormula').innerText = '';
+                document.getElementById('warningLimit').classList.add('hidden');
+            }
+
+            // ==========================================
+            // EXPORTACIÓN (JSON, PNG, PDF)
+            // ==========================================
+            document.getElementById('btnExportJSON').addEventListener('click', () => {
+                if(!currentPaths || currentPaths.length === 0) return alert("No hay datos para exportar.");
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({
+                    nodes: currentNodes, edges: currentEdges, sampleSpace: currentPaths
+                }, null, 2));
+                const a = document.createElement('a');
+                a.href = dataStr;
+                a.download = "diagrama_probabilidad.json";
+                a.click();
+            });
+
+            document.getElementById('btnExportPNG').addEventListener('click', () => {
+                if(!network) return alert("Genera el diagrama primero.");
+                // Extraer el canvas oculto de vis-network
+                const canvas = document.querySelector('#network-container canvas');
+                if(!canvas) return;
+                const link = document.createElement('a');
+                link.download = 'diagrama_arbol.png';
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+            });
+
+            document.getElementById('btnExportPDF').addEventListener('click', () => {
+                if(!network) return alert("Genera el diagrama primero.");
+                const container = document.getElementById('network-container');
+                
+                // Usar html2canvas para capturar el contenedor
+                html2canvas(container).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape A4
+                    
+                    const imgProps = pdf.getImageProperties(imgData);
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    
+                    pdf.setFontSize(16);
+                    pdf.text("Diagrama de Árbol - Probabilytics", 10, 10);
+                    pdf.addImage(imgData, 'PNG', 0, 20, pdfWidth, pdfHeight);
+                    pdf.save("diagrama_probabilidad.pdf");
+                });
+            });
+
+            // ==========================================
+            // CALCULADORA DE PROBABILIDAD
+            // ==========================================
+            document.getElementById('btnCalcular').addEventListener('click', () => {
+                const pa = parseFloat(document.getElementById('calcPa').value) || 0;
+                const pb = parseFloat(document.getElementById('calcPb').value) || 0;
+                const pabRaw = document.getElementById('calcPab').value;
+                
+                // Si no se da P(A y B), asumimos independencia: P(A)*P(B)
+                const isIndependent = pabRaw === "";
+                const pab = isIndependent ? (pa * pb) : parseFloat(pabRaw);
+
+                if (pa < 0 || pa > 1 || pb < 0 || pb > 1 || pab < 0 || pab > 1) {
+                    alert("Las probabilidades deben estar entre 0 y 1.");
+                    return;
+                }
+
+                // Cálculos
+                const pCompA = 1 - pa;
+                const pCompB = 1 - pb;
+                const pUnion = pa + pb - pab;
+                const pCondA_B = pb > 0 ? (pab / pb) : 0; // P(A|B)
+                const pCondB_A = pa > 0 ? (pab / pa) : 0; // P(B|A)
+
+                const resHTML = `
+                    <p class="mb-1 text-success">> P(A') = 1 - P(A) = ${pCompA.toFixed(4)}</p>
+                    <p class="mb-1 text-success">> P(B') = 1 - P(B) = ${pCompB.toFixed(4)}</p>
+                    <p class="mb-1 ${isIndependent ? 'text-warning' : 'text-info'}">> P(A ∩ B) = ${isIndependent ? 'Asumido indep. (P(A)×P(B)) =' : 'Dado ='} ${pab.toFixed(4)}</p>
+                    <p class="mb-1 text-info">> P(A ∪ B) = P(A)+P(B)-P(A∩B) = ${pUnion.toFixed(4)}</p>
+                    <hr class="border-secondary">
+                    <p class="mb-1 text-primary">> P(A|B) = P(A∩B) / P(B) = ${pCondA_B.toFixed(4)}</p>
+                    <p class="mb-0 text-primary">> P(B|A) = P(A∩B) / P(A) = ${pCondB_A.toFixed(4)}</p>
+                `;
+
+                document.getElementById('calcResults').innerHTML = resHTML;
+            });
+
+            // ==========================================
+            // FUNCIONES AUXILIARES
+            // ==========================================
+            function formatProb(p) {
+                // Si es fracción exacta conocida o decimal simple
+                if(p === 0) return "0";
+                if(p === 1) return "1";
+                if(Number.isInteger(p)) return p.toString();
+                // Retornar 4 decimales o fracción aproximada
+                return p.toFixed(4);
+            }
+
+            function darkenColor(hex, percent) {
+                // Función simple para oscurecer hex (para bordes de nodos)
+                let r = parseInt(hex.substring(1,3),16);
+                let g = parseInt(hex.substring(3,5),16);
+                let b = parseInt(hex.substring(5,7),16);
+                r = parseInt(r * (100 - percent) / 100);
+                g = parseInt(g * (100 - percent) / 100);
+                b = parseInt(b * (100 - percent) / 100);
+                return "#" + ((1<<24) + (r<<16) + (g<<8) + b).toString(16).slice(1);
+            }
+
+            function getContrastColor(hex) {
+                // Determinar si usar texto blanco o negro según el color de fondo
+                let r = parseInt(hex.substring(1,3),16);
+                let g = parseInt(hex.substring(3,5),16);
+                let b = parseInt(hex.substring(5,7),16);
+                let yiq = ((r*299)+(g*587)+(b*114))/1000;
+                return (yiq >= 128) ? '#000000' : '#ffffff';
+            }
+        });
+    </script>
+</body>
+</html>
